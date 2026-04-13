@@ -58,8 +58,9 @@ npm run demo
 npm run live
 ```
 
-### Tests (deterministic)
+### Security scan + tests
 ```bash
+npm run scan
 npm test
 ```
 
@@ -82,6 +83,31 @@ node src/index.js run --intent "swap 120 usdc to okb in 3 batches" --chain xlaye
 Supported locales: `en-US` (default), `zh-CN`, `es-ES`.
 
 Strict mode is ON by default (`--strict true`), forcing fail-closed behavior when quote payload misses critical fields or fallback route is engaged.
+
+## Vertical Slice: Wallet Login + Scheduled Arbitrage + Paper PnL Dashboard
+
+Run dashboard/API server:
+```bash
+npm run serve
+# open http://localhost:8787/dashboard
+```
+
+State is persisted under `data/`:
+- `runtime-state.json` (`mode`, `autopilotEnabled`, `scheduleIntervalMs`, wallet login status)
+- `pnl-ledger.json` (recent simulated arbitrage fills + PnL)
+
+API endpoints:
+- `GET /api/runtime-state`
+- `POST /api/runtime-state` (update `mode|autopilotEnabled|scheduleIntervalMs`)
+- `POST /api/wallet/login` (one-time login bootstrap)
+- `POST /api/autopilot/tick` (manual scheduler tick)
+- `GET /api/pnl/ledger`
+- `GET /api/pnl/summary`
+
+Fail-closed default:
+- starts in `paper` mode with `autopilotEnabled=false`
+- attempting `mode=live` before wallet login is rejected
+- live+autopilot requires wallet login
 
 ## Output
 Each run returns:

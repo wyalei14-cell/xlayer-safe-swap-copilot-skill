@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>XLayer Arbitrage Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 900px; margin: 24px auto; padding: 0 12px; }
+    .grid { display: grid; grid-template-columns: repeat(4,minmax(120px,1fr)); gap: 8px; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    td, th { border-bottom: 1px solid #eee; padding: 8px; text-align: left; }
+  </style>
+</head>
+<body>
+  <h1>XLayer Arbitrage Dashboard</h1>
+  <div id="state"></div>
+  <div class="grid" id="metrics"></div>
+  <table>
+    <thead><tr><th>Time</th><th>Mode</th><th>Pair</th><th>PnL (USD)</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+<script>
+async function refresh(){
+  const [runtimeRes,pnlRes] = await Promise.all([
+    fetch('/api/runtime-state').then(r=>r.json()),
+    fetch('/api/pnl/summary').then(r=>r.json())
+  ]);
+
+  const runtime = runtimeRes.data;
+  const pnl = pnlRes.data;
+  document.getElementById('state').innerHTML =
+    `<p><b>Mode:</b> ${runtime.mode} | <b>Autopilot:</b> ${runtime.autopilotEnabled} | <b>Interval:</b> ${runtime.scheduleIntervalMs/1000}s | <b>Wallet:</b> ${runtime.wallet.loggedIn ? runtime.wallet.address : 'not logged in'}</p>`;
+
+  const m = document.getElementById('metrics');
+  m.innerHTML = `
+    <div class='card'><div>Trades</div><b>${pnl.tradeCount}</b></div>
+    <div class='card'><div>Cumulative PnL</div><b>${pnl.cumulativePnlUsd}</b></div>
+    <div class='card'><div>Wins</div><b>${pnl.wins}</b></div>
+    <div class='card'><div>Win Rate</div><b>${pnl.winRate}%</b></div>
+  `;
+
+  document.getElementById('rows').innerHTML = pnl.recentTrades.map(t =>
+    `<tr><td>${new Date(t.timestamp).toLocaleString()}</td><td>${t.mode}</td><td>${t.pair}</td><td>${t.pnlUsd}</td></tr>`
+  ).join('');
+}
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>
