@@ -3,6 +3,7 @@ const { walletStatus } = require("./adapters/onchainosAdapter");
 const { resolveTokenAddress } = require("./core/tokenResolver");
 const { runRiskEngine } = require("./core/riskEngine");
 const { getRoutePlan, buildExecutionChunks } = require("./core/router");
+const { evaluatePolicy } = require("./core/policy");
 const { writeProof } = require("./core/proof");
 
 function redactSecrets(value) {
@@ -34,6 +35,13 @@ function buildChampionReport({ intentText, chain = "xlayer", mock = false }) {
     batches: compiled.batches
   });
 
+  const policy = evaluatePolicy({
+    amount: compiled.amount,
+    tokenIn: compiled.tokenIn,
+    tokenOut: compiled.tokenOut,
+    walletLoggedIn: Boolean(wallet?.data?.data?.loggedIn)
+  });
+
   const route = getRoutePlan({
     chain,
     tokenInAddress,
@@ -59,6 +67,7 @@ function buildChampionReport({ intentText, chain = "xlayer", mock = false }) {
       tokenOut: { symbol: compiled.tokenOut, address: tokenOutAddress }
     },
     risk,
+    policy,
     route,
     execution,
     innovation: {
@@ -70,6 +79,11 @@ function buildChampionReport({ intentText, chain = "xlayer", mock = false }) {
         "Proof artifacts for judging"
       ]
     }
+  };
+
+  report.readiness = {
+    canProceedToExecution: risk.safe && policy.pass,
+    blockers: [...(risk.safe ? [] : ["Risk threshold not met"]), ...(policy.pass ? [] : policy.violations)]
   };
 
   report.artifacts = writeProof(report);

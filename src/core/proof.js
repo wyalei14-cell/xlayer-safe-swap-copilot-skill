@@ -23,7 +23,9 @@ function writeProof(report) {
     `- risk safe: ${report.risk.safe}`,
     `- uniswap signal: ${report.route.uniswapSignal}`,
     `- wallet logged in: ${report.walletLoggedIn}`,
-    `- execution chunks: ${report.execution.length}`
+    `- policy pass: ${report.policy.pass}`,
+    `- execution chunks: ${report.execution.length}`,
+    `- can proceed: ${report.readiness.canProceedToExecution}`
   ].join("\n");
 
   fs.writeFileSync(mdPath, md);
