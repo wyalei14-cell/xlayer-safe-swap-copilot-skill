@@ -1,7 +1,7 @@
 const DICT = {
   "en-US": {
     usageTitle: "XLayer Intent Guardian",
-    usage: 'Usage:\n  node src/index.js run --intent "swap 120 usdc to okb in 3 batches" --chain xlayer [--mock] [--lang zh-CN]',
+    usage: 'Usage:\n  node src/index.js run --intent "swap 120 usdc to okb in 3 batches" --chain xlayer [--mock] [--strict true|false] [--lang zh-CN]',
     unknownCommand: (cmd) => `Unknown command: ${cmd}`,
     missingIntent: "Missing --intent",
     summaryTitle: "Execution Readiness Summary",
@@ -13,7 +13,7 @@ const DICT = {
   },
   "zh-CN": {
     usageTitle: "XLayer 意图守护者",
-    usage: '用法:\n  node src/index.js run --intent "swap 120 usdc to okb in 3 batches" --chain xlayer [--mock] [--lang zh-CN]',
+    usage: '用法:\n  node src/index.js run --intent "swap 120 usdc to okb in 3 batches" --chain xlayer [--mock] [--strict true|false] [--lang zh-CN]',
     unknownCommand: (cmd) => `未知命令: ${cmd}`,
     missingIntent: "缺少 --intent 参数",
     summaryTitle: "执行就绪摘要",
@@ -25,7 +25,7 @@ const DICT = {
   },
   "es-ES": {
     usageTitle: "XLayer Intent Guardian",
-    usage: 'Uso:\n  node src/index.js run --intent "swap 120 usdc to okb in 3 batches" --chain xlayer [--mock] [--lang es-ES]',
+    usage: 'Uso:\n  node src/index.js run --intent "swap 120 usdc to okb in 3 batches" --chain xlayer [--mock] [--strict true|false] [--lang es-ES]',
     unknownCommand: (cmd) => `Comando desconocido: ${cmd}`,
     missingIntent: "Falta el parámetro --intent",
     summaryTitle: "Resumen de ejecución",

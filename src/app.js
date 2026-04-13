@@ -19,7 +19,7 @@ function redactSecrets(value) {
   return value;
 }
 
-function buildChampionReport({ intentText, chain = "xlayer", mock = false, lang = "en-US" }) {
+function buildChampionReport({ intentText, chain = "xlayer", mock = false, lang = "en-US", strictMode = true }) {
   const locale = normalizeLang(lang);
   const msg = t(locale);
   const compiled = compileIntent(intentText);
@@ -36,14 +36,8 @@ function buildChampionReport({ intentText, chain = "xlayer", mock = false, lang 
     tokenInAddress,
     tokenOutAddress,
     amount: compiled.amount,
-    batches: compiled.batches
-  });
-
-  const policy = evaluatePolicy({
-    amount: compiled.amount,
-    tokenIn: compiled.tokenIn,
-    tokenOut: compiled.tokenOut,
-    walletLoggedIn: Boolean(wallet?.data?.data?.loggedIn)
+    batches: compiled.batches,
+    failClosedOnScanError: strictMode
   });
 
   const route = getRoutePlan({
@@ -51,7 +45,18 @@ function buildChampionReport({ intentText, chain = "xlayer", mock = false, lang 
     tokenInAddress,
     tokenOutAddress,
     intent: compiled,
-    mock
+    mock,
+    requireEstimatedOut: strictMode
+  });
+
+  const policy = evaluatePolicy({
+    amount: compiled.amount,
+    tokenIn: compiled.tokenIn,
+    tokenOut: compiled.tokenOut,
+    walletLoggedIn: Boolean(wallet?.data?.data?.loggedIn),
+    walletStatusOk: Boolean(wallet?.ok),
+    routeUsedFallback: route.usedFallback,
+    strictMode
   });
 
   const execution = buildExecutionChunks(compiled, risk.score);
@@ -65,9 +70,10 @@ function buildChampionReport({ intentText, chain = "xlayer", mock = false, lang 
 
   const report = {
     product: "XLayer Intent Guardian",
-    version: "2.2.0",
+    version: "2.3.0",
     locale,
     chain,
+    strictMode,
     intent: {
       raw: intentText,
       compiled
@@ -84,10 +90,12 @@ function buildChampionReport({ intentText, chain = "xlayer", mock = false, lang 
     execution,
     innovation: {
       uniswapIntegrationSignal: route.uniswapSignal,
+      uniswapEvidence: route.routeDiagnostics?.uniswapEvidence,
       highlights: [
         "Intent compiler with deterministic output",
         "Pre-trade risk scoring with token scan hooks",
         "Batched execution strategy (TWAP-like)",
+        "Fail-closed policy controls with strict mode",
         "Proof artifacts for judging"
       ]
     }

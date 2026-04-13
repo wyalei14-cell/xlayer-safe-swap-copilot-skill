@@ -1,0 +1,54 @@
+{
+  "benchmarkAt": "2026-04-13T16:49:08.140Z",
+  "sampleCount": 3,
+  "averageScore": 65.21,
+  "rows": [
+    {
+      "file": "quote-good.json",
+      "score": 91.87,
+      "grade": "EXCELLENT",
+      "observed": {
+        "estimatedOut": 99.52,
+        "inAmount": 100,
+        "priceImpact": 0.12,
+        "gasUsd": 0.18,
+        "hops": 2,
+        "latencyMs": 180
+      },
+      "protocols": [
+        "UniswapV3->XLayer"
+      ],
+      "uniswapConfidence": "HIGH"
+    },
+    {
+      "file": "quote-mid.json",
+      "score": 70.05,
+      "grade": "GOOD",
+      "observed": {
+        "estimatedOut": 98.7,
+        "inAmount": 100,
+        "priceImpact": 0.55,
+        "gasUsd": 0.65,
+        "hops": 3,
+        "latencyMs": 520
+      },
+      "protocols": [],
+      "uniswapConfidence": "LOW"
+    },
+    {
+      "file": "quote-poor.json",
+      "score": 33.7,
+      "grade": "POOR",
+      "observed": {
+        "estimatedOut": 96.9,
+        "inAmount": 100,
+        "priceImpact": 1.35,
+        "gasUsd": 2.2,
+        "hops": 5,
+        "latencyMs": 1450
+      },
+      "protocols": [],
+      "uniswapConfidence": "LOW"
+    }
+  ]
+}

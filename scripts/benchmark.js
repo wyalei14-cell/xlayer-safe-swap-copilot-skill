@@ -1,6 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { scoreRouteQuality } = require("../src/core/router");
+const { scoreRouteQuality, buildRouteDiagnostics } = require("../src/core/router");
 
 const fixturesDir = path.join(__dirname, "..", "tests", "fixtures");
 const files = fs.readdirSync(fixturesDir).filter((f) => f.endsWith(".json")).sort();
@@ -9,7 +9,8 @@ const intent = { amount: 100 };
 const rows = files.map((file) => {
   const data = JSON.parse(fs.readFileSync(path.join(fixturesDir, file), "utf8"));
   const r = scoreRouteQuality(data, intent);
-  return { file, score: r.score, grade: r.grade, observed: r.observed };
+  const d = buildRouteDiagnostics(data);
+  return { file, score: r.score, grade: r.grade, observed: r.observed, protocols: d.protocols, uniswapConfidence: d.uniswapEvidence.confidence };
 });
 
 const avg = rows.reduce((s, x) => s + x.score, 0) / rows.length;

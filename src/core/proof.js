@@ -14,15 +14,21 @@ function writeProof(report) {
 
   fs.writeFileSync(jsonPath, JSON.stringify(report, null, 2));
 
+  const protocols = report.route?.routeDiagnostics?.protocols || [];
   const md = [
     `# XLayer Intent Guardian Run Report`,
     `- time: ${new Date().toISOString()}`,
     `- intent: ${report.intent.raw}`,
     `- locale: ${report.locale}`,
     `- chain: ${report.chain}`,
+    `- strict mode: ${report.strictMode}`,
     `- risk score: ${report.risk.score}`,
     `- risk safe: ${report.risk.safe}`,
+    `- scan health: ${report.risk?.scanHealth?.allScansAvailable}`,
     `- uniswap signal: ${report.route.uniswapSignal}`,
+    `- uniswap confidence: ${report.route?.routeDiagnostics?.uniswapEvidence?.confidence || "n/a"}`,
+    `- route protocols: ${protocols.length ? protocols.join(", ") : "n/a"}`,
+    `- route grade: ${report.route?.routeQuality?.grade || "n/a"}`,
     `- wallet logged in: ${report.walletLoggedIn}`,
     `- policy pass: ${report.policy.pass}`,
     `- execution chunks: ${report.execution.length}`,

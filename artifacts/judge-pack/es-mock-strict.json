@@ -1,0 +1,114 @@
+{
+  "scenario": {
+    "name": "es-mock-strict",
+    "lang": "es-ES",
+    "strictMode": true,
+    "mock": true,
+    "intent": "swap 120 usdc to okb in 3 batches"
+  },
+  "summary": {
+    "title": "Resumen de ejecución",
+    "status": "Listo para ejecutar",
+    "recommendationLabel": "Recomendación",
+    "recommendation": "Continúa con ejecución protegida y monitorea la calidad de ruta en tiempo real."
+  },
+  "readiness": {
+    "canProceedToExecution": true,
+    "blockers": []
+  },
+  "routeQuality": {
+    "score": 89.33,
+    "grade": "EXCELLENT",
+    "breakdown": {
+      "priceImpactPenalty": 7,
+      "gasPenalty": 0.38,
+      "hopPenalty": 4,
+      "latencyPenalty": 0,
+      "outputBonus": 0.7
+    },
+    "reasons": [],
+    "observed": {
+      "estimatedOut": 119.64,
+      "inAmount": 120,
+      "priceImpact": 0.2,
+      "gasUsd": 0.18,
+      "hops": 2,
+      "latencyMs": 160
+    }
+  },
+  "routeDiagnostics": {
+    "protocols": [
+      "UniswapV3->XLayer",
+      "UniswapV3"
+    ],
+    "protocolCount": 2,
+    "uniswapEvidence": {
+      "signal": true,
+      "matchedProtocols": [
+        "UniswapV3->XLayer",
+        "UniswapV3"
+      ],
+      "confidence": "HIGH"
+    }
+  },
+  "risk": {
+    "score": 100,
+    "safe": true,
+    "scanHealth": {
+      "allScansAvailable": true,
+      "failClosedOnScanError": true
+    }
+  },
+  "policy": {
+    "pass": true,
+    "limits": {
+      "singleTxMaxUsd": 1000,
+      "maxBatches": 6,
+      "blockedPairs": [],
+      "strictMode": true
+    },
+    "violations": []
+  },
+  "executionState": {
+    "state": "READY_TO_EXECUTE",
+    "transitions": [
+      {
+        "from": "INIT",
+        "to": "RISK_CHECKED",
+        "reason": "Risk score 100",
+        "at": "2026-04-13T16:49:22.184Z"
+      },
+      {
+        "from": "RISK_CHECKED",
+        "to": "POLICY_EVALUATED",
+        "reason": "Policy passed",
+        "at": "2026-04-13T16:49:22.184Z"
+      },
+      {
+        "from": "POLICY_EVALUATED",
+        "to": "ROUTE_DISCOVERED",
+        "reason": "Quote attempts 1",
+        "at": "2026-04-13T16:49:22.184Z"
+      },
+      {
+        "from": "ROUTE_DISCOVERED",
+        "to": "ROUTE_CONFIRMED",
+        "reason": "Route quality 89.33",
+        "at": "2026-04-13T16:49:22.184Z"
+      },
+      {
+        "from": "ROUTE_CONFIRMED",
+        "to": "EXECUTION_PLANNED",
+        "reason": "3 execution chunks",
+        "at": "2026-04-13T16:49:22.184Z"
+      },
+      {
+        "from": "EXECUTION_PLANNED",
+        "to": "READY_TO_EXECUTE",
+        "reason": "All pre-trade checks passed",
+        "at": "2026-04-13T16:49:22.184Z"
+      }
+    ],
+    "canExecute": true
+  }
+}

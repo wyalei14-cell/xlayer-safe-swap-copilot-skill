@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const { scoreRouteQuality, getRoutePlan } = require("../src/core/router");
+const { scoreRouteQuality, getRoutePlan, buildRouteDiagnostics } = require("../src/core/router");
 
 function loadFixture(name) {
   const p = path.join(__dirname, "fixtures", name);
@@ -51,4 +51,27 @@ test("route planner falls back when all retries fail", () => {
   assert.equal(plan.usedFallback, true);
   assert.equal(plan.attempts.length, 2);
   assert.match(plan.fallbackReason, /failed/i);
+});
+
+test("route planner fail-closes missing estimatedOut when strict", () => {
+  const badShapeQuote = { priceImpact: 0.1, gasUsd: 0.2, hopCount: 2, latencyMs: 120 };
+  const plan = getRoutePlan({
+    chain: "xlayer",
+    tokenInAddress: "0x1111111111111111111111111111111111111111",
+    tokenOutAddress: "0x2222222222222222222222222222222222222222",
+    intent: { amount: 100, batches: 1, tokenIn: "USDC", tokenOut: "OKB", chunkAmount: 100, strategy: "SINGLE_SHOT" },
+    retry: { maxAttempts: 1, minAcceptableScore: 55 },
+    requireEstimatedOut: true,
+    quoteFn: () => ({ ok: true, data: badShapeQuote })
+  });
+
+  assert.equal(plan.usedFallback, true);
+  assert.equal(plan.attempts[0].reason, "missing-estimated-out");
+});
+
+test("route diagnostics extracts uniswap evidence", () => {
+  const diag = buildRouteDiagnostics({ route: "UniswapV3 > XLayer", protocols: ["UniswapV3", "XLayer"] });
+  assert.equal(diag.uniswapEvidence.signal, true);
+  assert.equal(diag.uniswapEvidence.confidence, "HIGH");
+  assert.ok(diag.protocols.length >= 1);
 });

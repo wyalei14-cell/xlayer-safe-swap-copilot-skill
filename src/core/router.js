@@ -11,6 +11,47 @@ function detectUniswapSignal(quoteData) {
   return text.includes("uniswap") || text.includes("uni");
 }
 
+function collectRouteProtocols(quoteData) {
+  const hits = new Set();
+  const walk = (v) => {
+    if (!v) return;
+    if (Array.isArray(v)) return v.forEach(walk);
+    if (typeof v === "object") {
+      for (const [k, val] of Object.entries(v)) {
+        const key = String(k).toLowerCase();
+        if (["dex", "protocol", "name", "provider", "source"].includes(key) && typeof val === "string") {
+          hits.add(val);
+        }
+        walk(val);
+      }
+      return;
+    }
+    if (typeof v === "string" && /uniswap|curve|sushi|pancake|balancer/i.test(v)) hits.add(v);
+  };
+  walk(quoteData);
+
+  return Array.from(hits)
+    .map((x) => String(x).trim())
+    .filter(Boolean)
+    .slice(0, 12);
+}
+
+function buildRouteDiagnostics(quoteData) {
+  const protocols = collectRouteProtocols(quoteData);
+  const low = protocols.map((p) => p.toLowerCase());
+  const uniswapEvidence = {
+    signal: detectUniswapSignal(quoteData),
+    matchedProtocols: protocols.filter((p) => p.toLowerCase().includes("uniswap")),
+    confidence: low.some((p) => p.includes("uniswap")) ? "HIGH" : (detectUniswapSignal(quoteData) ? "MEDIUM" : "LOW")
+  };
+
+  return {
+    protocols,
+    protocolCount: protocols.length,
+    uniswapEvidence
+  };
+}
+
 function toNumber(...values) {
   for (const v of values) {
     const n = Number(v);
@@ -87,6 +128,7 @@ function scoreRouteQuality(quoteData, intent = {}) {
   if (gasRatio > 0.015) reasons.push(`High gas/load ratio (${(gasRatio * 100).toFixed(2)}%)`);
   if (hops >= 4) reasons.push(`Complex route (${hops} hops)`);
   if (latencyMs > 1200) reasons.push(`Quote latency elevated (${latencyMs} ms)`);
+  if (!estimatedOut) reasons.push("Missing estimated output in quote payload");
 
   return {
     score,
@@ -135,7 +177,8 @@ function getRoutePlan({
   intent,
   mock = false,
   retry = { maxAttempts: 3, minAcceptableScore: QUALITY_THRESHOLDS.ACCEPTABLE },
-  quoteFn = swapQuote
+  quoteFn = swapQuote,
+  requireEstimatedOut = true
 }) {
   if (mock) {
     const fakeQuote = {
@@ -144,11 +187,13 @@ function getRoutePlan({
       priceImpact: 0.2,
       gasUsd: Number((intent.amount * 0.0015).toFixed(8)),
       hopCount: 2,
-      latencyMs: 160
+      latencyMs: 160,
+      protocols: ["UniswapV3", "XLayer"]
     };
     return {
       quote: { ok: true, data: fakeQuote },
       uniswapSignal: true,
+      routeDiagnostics: buildRouteDiagnostics(fakeQuote),
       routeQuality: scoreRouteQuality(fakeQuote, intent),
       attempts: [{ attempt: 1, ok: true, reason: "mock" }],
       usedFallback: false
@@ -172,6 +217,11 @@ function getRoutePlan({
     }
 
     const quality = scoreRouteQuality(quote.data, intent);
+    if (requireEstimatedOut && !quality.observed.estimatedOut) {
+      attempts.push({ attempt: i, ok: false, reason: "missing-estimated-out" });
+      continue;
+    }
+
     const accepted = quality.score >= retry.minAcceptableScore;
     attempts.push({ attempt: i, ok: true, qualityScore: quality.score, accepted });
 
@@ -184,10 +234,11 @@ function getRoutePlan({
     return {
       quote: { ok: true, data: fallback },
       uniswapSignal: detectUniswapSignal(fallback),
+      routeDiagnostics: buildRouteDiagnostics(fallback),
       routeQuality: scoreRouteQuality(fallback, intent),
       attempts,
       usedFallback: true,
-      fallbackReason: "All quote attempts failed"
+      fallbackReason: "All quote attempts failed or were missing critical fields"
     };
   }
 
@@ -196,6 +247,7 @@ function getRoutePlan({
     return {
       quote: { ok: true, data: fallback },
       uniswapSignal: detectUniswapSignal(fallback),
+      routeDiagnostics: buildRouteDiagnostics(fallback),
       routeQuality: scoreRouteQuality(fallback, intent),
       attempts,
       usedFallback: true,
@@ -206,6 +258,7 @@ function getRoutePlan({
   return {
     quote: selected.quote,
     uniswapSignal: detectUniswapSignal(selected.quote.data),
+    routeDiagnostics: buildRouteDiagnostics(selected.quote.data),
     routeQuality: selected.quality,
     attempts,
     usedFallback: false
@@ -216,5 +269,6 @@ module.exports = {
   buildExecutionChunks,
   getRoutePlan,
   scoreRouteQuality,
-  QUALITY_THRESHOLDS
+  QUALITY_THRESHOLDS,
+  buildRouteDiagnostics
 };

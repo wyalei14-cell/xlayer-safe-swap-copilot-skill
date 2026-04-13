@@ -8,7 +8,8 @@ Skill Arena project for OKX Build X Hackathon.
 - compiles to deterministic execution plan
 - scores risk before trade
 - evaluates **live route quality** from quote fields (price impact, gas ratio, hops, latency, output)
-- applies retry + fallback policy before execution
+- provides route diagnostics (protocol path + Uniswap evidence confidence)
+- applies strict fail-closed policy gates before execution
 - outputs auditable proof artifacts for judges and users
 
 ## Why this is different
@@ -18,7 +19,8 @@ Most hackathon entries stop at API demos. This one adds a **decision + safety + 
 3. Strategy Engine (single-shot / batched TWAP-like chunks)
 4. Router Adapter (OnchainOS swap quote + quality scoring + retry/fallback)
 5. Execution State Machine (INIT -> READY_TO_EXECUTE / BLOCKED)
-6. Proof Layer (JSON + Markdown run artifacts)
+6. Strict Policy Layer (wallet/risk/route fallback fail-closed)
+7. Proof Layer (JSON + Markdown run artifacts)
 
 ## Architecture
 
@@ -66,12 +68,20 @@ npm test
 npm run benchmark
 ```
 
+### Reproducible judge demo pack
+```bash
+npm run demo:pack
+```
+Creates `artifacts/judge-pack/` with deterministic multi-language + strict/relaxed scenario JSON files and an index README.
+
 ### Multi-language run
 ```bash
 node src/index.js run --intent "swap 120 usdc to okb in 3 batches" --chain xlayer --mock --lang zh-CN
 ```
 
 Supported locales: `en-US` (default), `zh-CN`, `es-ES`.
+
+Strict mode is ON by default (`--strict true`), forcing fail-closed behavior when quote payload misses critical fields or fallback route is engaged.
 
 ## Output
 Each run returns:

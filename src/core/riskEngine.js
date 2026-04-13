@@ -13,7 +13,15 @@ function extractTrueRiskFlags(scanData) {
   return { highHits, mediumHits };
 }
 
-function runRiskEngine({ chainId = "196", tokenInAddress, tokenOutAddress, amount, batches }) {
+function runRiskEngine({
+  chainId = "196",
+  tokenInAddress,
+  tokenOutAddress,
+  amount,
+  batches,
+  failClosedOnScanError = true,
+  scanFn = securityTokenScan
+}) {
   const reasons = [];
   let score = 100;
 
@@ -28,8 +36,16 @@ function runRiskEngine({ chainId = "196", tokenInAddress, tokenOutAddress, amoun
 
   const scans = [];
   for (const addr of [tokenInAddress, tokenOutAddress].filter(Boolean)) {
-    const scan = securityTokenScan(chainId, addr);
+    const scan = scanFn(chainId, addr);
     scans.push({ address: addr, scan });
+
+    if (!scan?.ok || !scan?.data) {
+      const why = scan?.stderr || "token-scan-failed";
+      reasons.push(`Token scan unavailable for ${addr}: ${why}`);
+      score -= failClosedOnScanError ? 35 : 10;
+      continue;
+    }
+
     const kw = extractTrueRiskFlags(scan.data);
     if (kw.highHits.length) {
       score -= 35;
@@ -46,6 +62,10 @@ function runRiskEngine({ chainId = "196", tokenInAddress, tokenOutAddress, amoun
     safe: score >= 70,
     score,
     reasons,
+    scanHealth: {
+      allScansAvailable: scans.every((s) => s.scan?.ok && s.scan?.data),
+      failClosedOnScanError
+    },
     scans
   };
 }
