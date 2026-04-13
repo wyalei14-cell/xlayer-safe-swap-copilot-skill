@@ -1,0 +1,79 @@
+const { compileIntent } = require("./core/intentCompiler");
+const { walletStatus } = require("./adapters/onchainosAdapter");
+const { resolveTokenAddress } = require("./core/tokenResolver");
+const { runRiskEngine } = require("./core/riskEngine");
+const { getRoutePlan, buildExecutionChunks } = require("./core/router");
+const { writeProof } = require("./core/proof");
+
+function redactSecrets(value) {
+  const blocked = new Set(["apiKey", "secretKey", "passphrase", "accessToken", "refreshToken"]);
+  if (Array.isArray(value)) return value.map(redactSecrets);
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = blocked.has(k) ? "***REDACTED***" : redactSecrets(v);
+    return out;
+  }
+  return value;
+}
+
+function buildChampionReport({ intentText, chain = "xlayer", mock = false }) {
+  const compiled = compileIntent(intentText);
+  const wallet = walletStatus();
+
+  const inResolved = resolveTokenAddress(chain, compiled.tokenIn);
+  const outResolved = resolveTokenAddress(chain, compiled.tokenOut);
+
+  const tokenInAddress = inResolved.address;
+  const tokenOutAddress = outResolved.address;
+
+  const risk = runRiskEngine({
+    chainId: chain === "xlayer" ? "196" : chain,
+    tokenInAddress,
+    tokenOutAddress,
+    amount: compiled.amount,
+    batches: compiled.batches
+  });
+
+  const route = getRoutePlan({
+    chain,
+    tokenInAddress,
+    tokenOutAddress,
+    intent: compiled,
+    mock
+  });
+
+  const execution = buildExecutionChunks(compiled, risk.score);
+
+  const report = {
+    product: "XLayer Intent Guardian",
+    version: "2.0.0",
+    chain,
+    intent: {
+      raw: intentText,
+      compiled
+    },
+    walletLoggedIn: Boolean(wallet?.data?.data?.loggedIn),
+    walletStatus: redactSecrets(wallet.data),
+    tokenResolution: {
+      tokenIn: { symbol: compiled.tokenIn, address: tokenInAddress },
+      tokenOut: { symbol: compiled.tokenOut, address: tokenOutAddress }
+    },
+    risk,
+    route,
+    execution,
+    innovation: {
+      uniswapIntegrationSignal: route.uniswapSignal,
+      highlights: [
+        "Intent compiler with deterministic output",
+        "Pre-trade risk scoring with token scan hooks",
+        "Batched execution strategy (TWAP-like)",
+        "Proof artifacts for judging"
+      ]
+    }
+  };
+
+  report.artifacts = writeProof(report);
+  return report;
+}
+
+module.exports = { buildChampionReport };

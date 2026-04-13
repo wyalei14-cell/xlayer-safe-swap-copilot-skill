@@ -5,9 +5,10 @@
   "main": "src/index.js",
   "type": "commonjs",
   "scripts": {
-    "start": "node src/index.js",
-    "demo": "node src/index.js --intent \"swap 25 usdc to okb in 2 batches\" --chain xlayer --dry-run",
-    "test": "node src/index.js --intent \"swap 10 usdc to eth\" --chain xlayer --dry-run"
+    "start": "node src/index.js run --intent \"swap 25 usdc to okb in 2 batches\" --chain xlayer --mock",
+    "demo": "node src/index.js run --intent \"swap 120 usdc to okb in 3 batches\" --chain xlayer --mock",
+    "live": "node src/index.js run --intent \"swap 25 usdc to okb in 2 batches\" --chain xlayer",
+    "test": "node src/index.js run --intent \"swap 10 usdc to eth\" --chain xlayer --mock"
   },
   "keywords": [
     "okx",
