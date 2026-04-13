@@ -1,0 +1,20 @@
+{
+  "name": "xlayer-safe-swap-copilot-skill",
+  "version": "0.1.0",
+  "description": "Skill Arena MVP: intent -> risk checks -> execution plan for X Layer swaps",
+  "main": "src/index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/index.js",
+    "demo": "node src/index.js --intent \"swap 25 usdc to okb in 2 batches\" --chain xlayer --dry-run",
+    "test": "node src/index.js --intent \"swap 10 usdc to eth\" --chain xlayer --dry-run"
+  },
+  "keywords": [
+    "okx",
+    "xlayer",
+    "onchainos",
+    "agent-skill",
+    "hackathon"
+  ],
+  "license": "MIT"
+}
