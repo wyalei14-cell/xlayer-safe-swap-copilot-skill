@@ -5,6 +5,7 @@ const { runRiskEngine } = require("./core/riskEngine");
 const { getRoutePlan, buildExecutionChunks } = require("./core/router");
 const { evaluatePolicy } = require("./core/policy");
 const { writeProof } = require("./core/proof");
+const { buildExecutionStateMachine } = require("./core/executionStateMachine");
 
 function redactSecrets(value) {
   const blocked = new Set(["apiKey", "secretKey", "passphrase", "accessToken", "refreshToken"]);
@@ -52,9 +53,16 @@ function buildChampionReport({ intentText, chain = "xlayer", mock = false }) {
 
   const execution = buildExecutionChunks(compiled, risk.score);
 
+  const executionState = buildExecutionStateMachine({
+    risk,
+    policy,
+    route,
+    executionChunks: execution
+  });
+
   const report = {
     product: "XLayer Intent Guardian",
-    version: "2.0.0",
+    version: "2.1.0",
     chain,
     intent: {
       raw: intentText,
@@ -81,9 +89,15 @@ function buildChampionReport({ intentText, chain = "xlayer", mock = false }) {
     }
   };
 
+  report.executionState = executionState;
+
   report.readiness = {
-    canProceedToExecution: risk.safe && policy.pass,
-    blockers: [...(risk.safe ? [] : ["Risk threshold not met"]), ...(policy.pass ? [] : policy.violations)]
+    canProceedToExecution: executionState.canExecute,
+    blockers: [
+      ...(risk.safe ? [] : ["Risk threshold not met"]),
+      ...(policy.pass ? [] : policy.violations),
+      ...(route.usedFallback ? [route.fallbackReason || "Route fallback engaged"] : [])
+    ]
   };
 
   report.artifacts = writeProof(report);

@@ -1,0 +1,8 @@
+{
+  "route": "UniswapV3->XLayer",
+  "estimatedOut": 99.52,
+  "priceImpact": 0.12,
+  "gasUsd": 0.18,
+  "hopCount": 2,
+  "latencyMs": 180
+}

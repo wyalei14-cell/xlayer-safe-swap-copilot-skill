@@ -8,7 +8,8 @@
     "start": "node src/index.js run --intent \"swap 25 usdc to okb in 2 batches\" --chain xlayer --mock",
     "demo": "node src/index.js run --intent \"swap 120 usdc to okb in 3 batches\" --chain xlayer --mock",
     "live": "node src/index.js run --intent \"swap 25 usdc to okb in 2 batches\" --chain xlayer",
-    "test": "node src/index.js run --intent \"swap 10 usdc to eth\" --chain xlayer --mock"
+    "test": "node --test",
+    "benchmark": "node scripts/benchmark.js"
   },
   "keywords": [
     "okx",

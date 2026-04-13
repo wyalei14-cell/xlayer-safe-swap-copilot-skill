@@ -1,0 +1,8 @@
+{
+  "route": "AggregatorX->PoolA->PoolB->PoolC",
+  "estimatedOut": 96.9,
+  "priceImpact": 1.35,
+  "gasUsd": 2.2,
+  "hopCount": 5,
+  "latencyMs": 1450
+}

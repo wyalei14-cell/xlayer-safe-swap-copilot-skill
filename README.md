@@ -7,7 +7,8 @@ Skill Arena project for OKX Build X Hackathon.
 - takes natural-language intent
 - compiles to deterministic execution plan
 - scores risk before trade
-- checks routing quality (with Uniswap signal detection)
+- evaluates **live route quality** from quote fields (price impact, gas ratio, hops, latency, output)
+- applies retry + fallback policy before execution
 - outputs auditable proof artifacts for judges and users
 
 ## Why this is different
@@ -15,8 +16,9 @@ Most hackathon entries stop at API demos. This one adds a **decision + safety + 
 1. Intent Compiler (NL -> structured plan)
 2. Risk Engine (size + token-scan signal checks)
 3. Strategy Engine (single-shot / batched TWAP-like chunks)
-4. Router Adapter (OnchainOS swap quote + Uniswap route signal)
-5. Proof Layer (JSON + Markdown run artifacts)
+4. Router Adapter (OnchainOS swap quote + quality scoring + retry/fallback)
+5. Execution State Machine (INIT -> READY_TO_EXECUTE / BLOCKED)
+6. Proof Layer (JSON + Markdown run artifacts)
 
 ## Architecture
 
@@ -31,9 +33,15 @@ src/
     tokenResolver.js
     riskEngine.js
     router.js
+    executionStateMachine.js
     proof.js
   utils/
     cli.js
+tests/
+  fixtures/
+  *.test.js
+scripts/
+  benchmark.js
 ```
 
 ## Run
@@ -48,9 +56,14 @@ npm run demo
 npm run live
 ```
 
-### Custom
+### Tests (deterministic)
 ```bash
-node src/index.js run --intent "swap 120 usdc to okb in 3 batches" --chain xlayer --mock
+npm test
+```
+
+### Benchmark (fixture-based)
+```bash
+npm run benchmark
 ```
 
 ## Output
@@ -59,13 +72,26 @@ Each run returns:
 - wallet status snapshot
 - token resolution
 - risk score + reasons
-- route data + `uniswapIntegrationSignal`
-- execution chunk plan
+- route data + `routeQuality` + `uniswapIntegrationSignal`
+- retry attempts + fallback decision
+- execution chunks + state-machine transitions
 - artifact file paths
 
 Artifacts are written to `artifacts/` as:
 - `run-*.json`
 - `run-*.md`
+- `benchmark-route-quality.json`
+
+## Benchmark-style Evidence (deterministic fixtures)
+From `tests/fixtures/*.json` with the same input amount (100):
+
+| Fixture | Score | Grade | Price Impact | Hops |
+|---|---:|---|---:|---:|
+| quote-good.json | 91.87 | EXCELLENT | 0.12% | 2 |
+| quote-mid.json | 70.05 | GOOD | 0.55% | 3 |
+| quote-poor.json | 33.70 | POOR | 1.35% | 5 |
+
+**Observed hardening effect:** retry flow can discard POOR/MID routes and accept EXCELLENT route when available; otherwise it blocks execution through fallback route + state machine.
 
 ## Hackathon Evidence
 - Moltbook submission: `ProjectSubmission SkillArena - XLayer Intent Guardian`
