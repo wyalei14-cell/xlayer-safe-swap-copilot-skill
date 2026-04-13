@@ -6,6 +6,7 @@ const { getRoutePlan, buildExecutionChunks } = require("./core/router");
 const { evaluatePolicy } = require("./core/policy");
 const { writeProof } = require("./core/proof");
 const { buildExecutionStateMachine } = require("./core/executionStateMachine");
+const { t, normalizeLang } = require("./i18n/messages");
 
 function redactSecrets(value) {
   const blocked = new Set(["apiKey", "secretKey", "passphrase", "accessToken", "refreshToken"]);
@@ -18,7 +19,9 @@ function redactSecrets(value) {
   return value;
 }
 
-function buildChampionReport({ intentText, chain = "xlayer", mock = false }) {
+function buildChampionReport({ intentText, chain = "xlayer", mock = false, lang = "en-US" }) {
+  const locale = normalizeLang(lang);
+  const msg = t(locale);
   const compiled = compileIntent(intentText);
   const wallet = walletStatus();
 
@@ -62,7 +65,8 @@ function buildChampionReport({ intentText, chain = "xlayer", mock = false }) {
 
   const report = {
     product: "XLayer Intent Guardian",
-    version: "2.1.0",
+    version: "2.2.0",
+    locale,
     chain,
     intent: {
       raw: intentText,
@@ -98,6 +102,15 @@ function buildChampionReport({ intentText, chain = "xlayer", mock = false }) {
       ...(policy.pass ? [] : policy.violations),
       ...(route.usedFallback ? [route.fallbackReason || "Route fallback engaged"] : [])
     ]
+  };
+
+  report.summary = {
+    title: msg.summaryTitle,
+    status: report.readiness.canProceedToExecution ? msg.ready : msg.blocked,
+    recommendationLabel: msg.recommendation,
+    recommendation: report.readiness.canProceedToExecution
+      ? msg.proceedAdvice
+      : `${msg.blockedPrefix}: ${report.readiness.blockers.join("; ") || "unknown blocker"}`
   };
 
   report.artifacts = writeProof(report);

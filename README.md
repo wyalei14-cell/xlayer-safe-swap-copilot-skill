@@ -66,6 +66,13 @@ npm test
 npm run benchmark
 ```
 
+### Multi-language run
+```bash
+node src/index.js run --intent "swap 120 usdc to okb in 3 batches" --chain xlayer --mock --lang zh-CN
+```
+
+Supported locales: `en-US` (default), `zh-CN`, `es-ES`.
+
 ## Output
 Each run returns:
 - compiled intent

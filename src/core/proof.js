@@ -18,6 +18,7 @@ function writeProof(report) {
     `# XLayer Intent Guardian Run Report`,
     `- time: ${new Date().toISOString()}`,
     `- intent: ${report.intent.raw}`,
+    `- locale: ${report.locale}`,
     `- chain: ${report.chain}`,
     `- risk score: ${report.risk.score}`,
     `- risk safe: ${report.risk.safe}`,
@@ -25,7 +26,8 @@ function writeProof(report) {
     `- wallet logged in: ${report.walletLoggedIn}`,
     `- policy pass: ${report.policy.pass}`,
     `- execution chunks: ${report.execution.length}`,
-    `- can proceed: ${report.readiness.canProceedToExecution}`
+    `- can proceed: ${report.readiness.canProceedToExecution}`,
+    `- summary status: ${report.summary?.status || "n/a"}`
   ].join("\n");
 
   fs.writeFileSync(mdPath, md);
